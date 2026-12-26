@@ -1,8 +1,8 @@
 {
   "id": "./",
-  "name": "新 PWA",
-  "short_name": "新 PWA",
-  "description": "全新的 PWA 起始页",
+  "name": "随手拍",
+  "short_name": "随手拍",
+  "description": "轻点按钮，拍下一张照片。",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

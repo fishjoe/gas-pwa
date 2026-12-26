@@ -1,4 +1,4 @@
-const CACHE_NAME = "gas-pwa-shell-v2";
+const CACHE_NAME = "gas-pwa-shell-v3";
 const APP_ASSETS = ["./", "./index.html", "./manifest.json", "./icon.svg"];
 
 self.addEventListener("install", (event) => {
@@ -14,7 +14,10 @@ self.addEventListener("activate", (event) => {
     caches.keys().then((keys) =>
       Promise.all(
         keys
-          .filter((key) => key === "gas-cache-v1")
+          .filter((key) =>
+            key === "gas-cache-v1" ||
+            (key.startsWith("gas-pwa-shell-") && key !== CACHE_NAME)
+          )
           .map((key) => caches.delete(key))
       )
     ).then(() => self.clients.claim())
