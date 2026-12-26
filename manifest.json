@@ -1,8 +1,8 @@
 {
   "id": "./",
-  "name": "随手拍",
-  "short_name": "随手拍",
-  "description": "轻点按钮，拍下一张照片。",
+  "name": "小票扫描",
+  "short_name": "小票扫描",
+  "description": "拍摄、校正并在本机识别小票。",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
