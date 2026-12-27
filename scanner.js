@@ -465,7 +465,7 @@ async function recognizeReceipt() {
   setBusy(true);
   document.querySelector("#ocr-text").value = "";
   lastConfidence = NaN;
-  showReceiptFields("", NaN);
+  populateReceiptFields("", NaN);
 
   if (!window.Tesseract) {
     setStatus("The OCR engine failed to load. Check your connection and refresh.", true);
@@ -491,7 +491,17 @@ async function recognizeReceipt() {
     document.querySelector("#ocr-text").value = data.text.trim();
     lastConfidence = data.confidence;
     populateReceiptFields(data.text, data.confidence);
-    setStatus(data.text.trim() ? "Recognition complete. Review and correct the text." : "No text found. Adjust the crop area or retake the photo.");
+    if (!data.text.trim()) {
+      setStatus("No text found. Adjust the crop area or retake the photo.");
+    } else {
+      const fields = window.parseReceipt(data.text);
+      const filledCount = [fields.amount, fields.merchant, fields.gst, fields.adress, fields.time, fields.date]
+        .filter((value) => value !== "")
+        .length;
+      setStatus(
+        `OCR read ${data.text.trim().length} characters and filled ${filledCount} of 6 fields. Review the text and fields.`
+      );
+    }
   } catch (error) {
     console.error("Local receipt OCR failed:", error);
     setStatus("Recognition failed. Check the network and photo quality, then retry.", true);

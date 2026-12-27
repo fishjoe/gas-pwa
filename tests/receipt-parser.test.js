@@ -40,3 +40,8 @@ test("normalizes afternoon time to 24-hour HHMM", () => {
 test("does not accept an invalid calendar date", () => {
   assert.equal(parseReceipt("Market\nDate: 31/02/2025").date, "");
 });
+
+test("parses the compact date format used by the receipt payload", () => {
+  assert.equal(parseReceipt("Market\nDate: 20250907\nTime: 1132").date, "20250907");
+  assert.equal(parseReceipt("Market\nDate: 20250907\nTime: 1132").time, "1132");
+});

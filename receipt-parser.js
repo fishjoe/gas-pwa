@@ -5,6 +5,7 @@ function parseReceipt(text) {
   let date = "";
   const yearFirst = text.match(/\b(20\d{2})[./-](\d{1,2})[./-](\d{1,2})\b/);
   const dayFirst = text.match(/\b(\d{1,2})[./-](\d{1,2})[./-](20\d{2})\b/);
+  const compactDate = text.match(/\b(20\d{2})(\d{2})(\d{2})\b/);
   const setDate = (year, month, day) => {
     const daysInMonth = new Date(Date.UTC(year, month, 0)).getUTCDate();
     if (month >= 1 && month <= 12 && day >= 1 && day <= daysInMonth) {
@@ -15,6 +16,8 @@ function parseReceipt(text) {
     setDate(Number(yearFirst[1]), Number(yearFirst[2]), Number(yearFirst[3]));
   } else if (dayFirst) {
     setDate(Number(dayFirst[3]), Number(dayFirst[2]), Number(dayFirst[1]));
+  } else if (compactDate) {
+    setDate(Number(compactDate[1]), Number(compactDate[2]), Number(compactDate[3]));
   }
 
   const timeMatch =
