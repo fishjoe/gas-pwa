@@ -1,12 +1,14 @@
-const CACHE_NAME = "gas-pwa-shell-v5";
+const CACHE_NAME = "gas-pwa-shell-v6";
 const APP_ASSETS = [
   "./",
   "./index.html",
   "./scanner.js",
+  "./receipt-parser.js",
   "./manifest.json",
   "./icon.svg",
   "./icon-192.png",
-  "./icon-512.png"
+  "./icon-512.png",
+  "./models/eng.traineddata.gz"
 ];
 
 self.addEventListener("install", (event) => {

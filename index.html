@@ -232,7 +232,7 @@
 
       .fields {
         display: grid;
-        grid-template-columns: repeat(2, minmax(0, 1fr));
+        grid-template-columns: minmax(0, 1fr);
         gap: 10px;
         margin: 18px 0;
         text-align: left;
@@ -259,6 +259,54 @@
         color: #172033;
         font-size: 15px;
         font-weight: 650;
+      }
+
+      .receipt-fields {
+        display: grid;
+        gap: 12px;
+        margin: 18px 0;
+        text-align: left;
+      }
+
+      .receipt-field {
+        display: grid;
+        gap: 6px;
+        color: #657087;
+        font-size: 13px;
+        font-weight: 650;
+      }
+
+      .receipt-field input {
+        width: 100%;
+        min-height: 44px;
+        padding: 10px 12px;
+        border: 1px solid #dce2ed;
+        border-radius: 10px;
+        color: #263248;
+        font: inherit;
+        font-weight: 400;
+      }
+
+      .receipt-field input:focus-visible,
+      .ocr-text:focus-visible {
+        outline: 3px solid #aeb8ff;
+        outline-offset: 2px;
+      }
+
+      .include-image {
+        display: flex;
+        margin-top: 16px;
+        align-items: flex-start;
+        gap: 10px;
+        color: #657087;
+        font-size: 13px;
+        line-height: 1.5;
+        text-align: left;
+      }
+
+      .include-image input {
+        margin-top: 3px;
+        accent-color: #4355c7;
       }
 
       .result-label {
@@ -356,33 +404,47 @@
         </div>
         <div class="fields">
           <div class="field">
-            <span class="field-label">Merchant</span>
-            <span class="field-value" id="merchant-value">Not found</span>
-          </div>
-          <div class="field">
-            <span class="field-label">Date</span>
-            <span class="field-value" id="date-value">Not found</span>
-          </div>
-          <div class="field">
-            <span class="field-label">Total</span>
-            <span class="field-value" id="total-value">Not found</span>
-          </div>
-          <div class="field">
             <span class="field-label">Confidence</span>
             <span class="field-value" id="confidence-value">-</span>
           </div>
         </div>
+        <div class="receipt-fields">
+          <label class="receipt-field" for="amount-field">Amount
+            <input id="amount-field" name="amount" type="number" step="0.01" inputmode="decimal" placeholder="Required">
+          </label>
+          <label class="receipt-field" for="merchant-field">Merchant
+            <input id="merchant-field" name="merchant" autocomplete="organization">
+          </label>
+          <label class="receipt-field" for="gst-field">GST number
+            <input id="gst-field" name="gst" autocomplete="off">
+          </label>
+          <label class="receipt-field" for="address-field">Address
+            <input id="address-field" name="adress" autocomplete="street-address">
+          </label>
+          <label class="receipt-field" for="time-field">Time (HHMM)
+            <input id="time-field" name="time" inputmode="numeric" maxlength="4" placeholder="e.g. 1132">
+          </label>
+          <label class="receipt-field" for="date-field">Date (YYYYMMDD)
+            <input id="date-field" name="date" inputmode="numeric" maxlength="8" placeholder="e.g. 20250907">
+          </label>
+        </div>
         <label class="result-label" for="ocr-text">Recognized text (editable)</label>
         <textarea class="ocr-text" id="ocr-text" spellcheck="false" placeholder="Recognized text will appear here"></textarea>
+        <label class="include-image" for="include-image">
+          <input id="include-image" type="checkbox">
+          <span>Attach the corrected receipt image as base64. This sends the image to the receipt endpoint.</span>
+        </label>
         <div class="actions">
-          <button class="action-button primary" id="copy-button" type="button">Copy Text</button>
+          <button class="action-button primary" id="submit-button" type="button">Send Receipt</button>
+          <button class="action-button" id="copy-button" type="button">Copy Text</button>
           <button class="action-button" id="new-scan-button" type="button">Scan Another</button>
         </div>
       </section>
       <p class="status" id="status" role="status" aria-live="polite"></p>
-      <p class="privacy-note">Photos are not uploaded. The OCR engine and English model require a network connection to load.</p>
+      <p class="privacy-note">OCR runs on this device using the bundled English model. The OCR engine needs internet access. Receipt data is sent only when you tap Send Receipt.</p>
     </main>
     <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js" defer></script>
+    <script src="./receipt-parser.js" defer></script>
     <script src="./scanner.js" defer></script>
   </body>
 </html>

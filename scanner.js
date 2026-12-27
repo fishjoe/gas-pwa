@@ -7,7 +7,10 @@ const cropOverlay = document.querySelector("#crop-overlay");
 const results = document.querySelector("#results");
 const statusMessage = document.querySelector("#status");
 const recognizeButton = document.querySelector("#recognize-button");
+const submitButton = document.querySelector("#submit-button");
 const corners = [];
+const RECEIPT_ENDPOINT =
+  "https://script.google.com/macros/s/AKfycbxOj1Pmg0tUfnnUnXrO4hPjrP-doTFe-52JUfqMUJ9ExPjeZeHimgwJsfdm0MBhTsOHVQ/exec";
 let currentObjectUrl;
 let draggedCorner = -1;
 let lastConfidence = NaN;
@@ -438,40 +441,14 @@ function rectifyReceipt() {
   correctedContext.putImageData(target, 0, 0);
 }
 
-function parseReceipt(text) {
-  const lines = text.split(/\r?\n/).map((line) => line.trim()).filter(Boolean);
-  const merchant = lines.find((line) => !/^(\d{4}[-/.]|\d{1,2}[:/-]\d{1,2})/.test(line)) || "";
-  let date = "";
-  const yearFirst = text.match(/\b(20\d{2})[./-](\d{1,2})[./-](\d{1,2})\b/);
-  const monthFirst = text.match(/\b(\d{1,2})[./-](\d{1,2})[./-](20\d{2})\b/);
-  if (yearFirst) {
-    date = `${yearFirst[1]}-${yearFirst[2].padStart(2, "0")}-${yearFirst[3].padStart(2, "0")}`;
-  } else if (monthFirst) {
-    date = `${monthFirst[3]}-${monthFirst[1].padStart(2, "0")}-${monthFirst[2].padStart(2, "0")}`;
-  }
-  let total = "";
-  for (const line of lines) {
-    if (!/(amount\s*due|grand\s*total|balance\s*due|total)/i.test(line)) {
-      continue;
-    }
-    const matches = [...line.matchAll(/\$?\s*(\d[\d,]*(?:\.\d{1,2})?)/g)];
-    if (matches.length > 0) {
-      total = matches[matches.length - 1][1].replace(/,/g, "");
-      break;
-    }
-  }
-  return {
-    merchant,
-    date,
-    total
-  };
-}
-
-function showReceiptFields(text, confidence) {
-  const fields = parseReceipt(text);
-  document.querySelector("#merchant-value").textContent = fields.merchant || "Not found";
-  document.querySelector("#date-value").textContent = fields.date || "Not found";
-  document.querySelector("#total-value").textContent = fields.total ? `$${fields.total}` : "Not found";
+function populateReceiptFields(text, confidence) {
+  const fields = window.parseReceipt(text);
+  document.querySelector("#amount-field").value = fields.amount;
+  document.querySelector("#merchant-field").value = fields.merchant;
+  document.querySelector("#gst-field").value = fields.gst;
+  document.querySelector("#address-field").value = fields.adress;
+  document.querySelector("#time-field").value = fields.time;
+  document.querySelector("#date-field").value = fields.date;
   document.querySelector("#confidence-value").textContent =
     Number.isFinite(confidence) ? `${Math.round(confidence)}%` : "-";
 }
@@ -498,9 +475,9 @@ async function recognizeReceipt() {
 
   let worker;
   try {
-    setStatus("Starting local OCR and downloading the English recognition model...");
+    setStatus("Starting local OCR and loading the bundled English model...");
     worker = await window.Tesseract.createWorker("eng", 1, {
-      langPath: "https://tessdata.projectnaptha.com/4.0.0",
+      langPath: new URL("./models/", window.location.href).href,
       gzip: true,
       logger: (progress) => {
         if (progress.status === "recognizing text") {
@@ -513,7 +490,7 @@ async function recognizeReceipt() {
     const { data } = await worker.recognize(correctedCanvas);
     document.querySelector("#ocr-text").value = data.text.trim();
     lastConfidence = data.confidence;
-    showReceiptFields(data.text, data.confidence);
+    populateReceiptFields(data.text, data.confidence);
     setStatus(data.text.trim() ? "Recognition complete. Review and correct the text." : "No text found. Adjust the crop area or retake the photo.");
   } catch (error) {
     console.error("Local receipt OCR failed:", error);
@@ -536,11 +513,67 @@ document.querySelector("#auto-locate-button").addEventListener("click", autoLoca
 document.querySelector("#reset-corners-button").addEventListener("click", resetCorners);
 document.querySelector("#rotate-button").addEventListener("click", rotatePhoto);
 recognizeButton.addEventListener("click", recognizeReceipt);
+submitButton.addEventListener("click", async () => {
+  const amountValue = document.querySelector("#amount-field").value;
+  const amount = Number(amountValue);
+  if (!amountValue || !Number.isFinite(amount)) {
+    setStatus("Enter a valid receipt amount before sending.", true);
+    document.querySelector("#amount-field").focus();
+    return;
+  }
+
+  const time = document.querySelector("#time-field").value.trim();
+  const date = document.querySelector("#date-field").value.trim();
+  if ((time && !/^\d{4}$/.test(time)) || (date && !/^\d{8}$/.test(date))) {
+    setStatus("Time must use HHMM and date must use YYYYMMDD.", true);
+    return;
+  }
+
+  const receipt = {
+    amount,
+    merchant: document.querySelector("#merchant-field").value.trim(),
+    gst: document.querySelector("#gst-field").value.trim(),
+    adress: document.querySelector("#address-field").value.trim(),
+    time,
+    date
+  };
+  if (document.querySelector("#include-image").checked) {
+    if (!correctedCanvas.width || !correctedCanvas.height) {
+      setStatus("Recognize the receipt first to prepare its corrected image.", true);
+      return;
+    }
+    receipt.scannedFile = correctedCanvas.toDataURL("image/jpeg", 0.85).split(",")[1];
+  }
+
+  const payload = JSON.stringify({ action: "postUpdateReceipt", data: [receipt] });
+  setBusy(true);
+  try {
+    await fetch(RECEIPT_ENDPOINT, {
+      method: "POST",
+      mode: "no-cors",
+      headers: { "Content-Type": "text/plain;charset=UTF-8" },
+      body: payload
+    });
+    setStatus("Receipt request sent. The browser cannot read the endpoint response; check the destination for confirmation.");
+  } catch (error) {
+    console.error("Receipt submission failed:", error);
+    setStatus("Could not send the receipt. Check your connection and try again.", true);
+  } finally {
+    setBusy(false);
+  }
+});
 document.querySelector("#new-scan-button").addEventListener("click", () => {
   scanControls.classList.remove("visible");
   results.classList.remove("visible");
   sourceCanvas.width = 0;
   sourceCanvas.height = 0;
+  correctedCanvas.width = 0;
+  correctedCanvas.height = 0;
+  document.querySelectorAll(".receipt-fields input").forEach((input) => {
+    input.value = "";
+  });
+  document.querySelector("#ocr-text").value = "";
+  document.querySelector("#include-image").checked = false;
   setStatus("");
   photoInput.click();
 });
@@ -553,7 +586,7 @@ document.querySelector("#copy-button").addEventListener("click", async () => {
   }
 });
 document.querySelector("#ocr-text").addEventListener("input", (event) => {
-  showReceiptFields(event.currentTarget.value, lastConfidence);
+  populateReceiptFields(event.currentTarget.value, lastConfidence);
 });
 
 if ("serviceWorker" in navigator) {
