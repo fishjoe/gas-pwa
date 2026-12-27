@@ -1,8 +1,8 @@
 {
   "id": "./",
-  "name": "新 PWA",
-  "short_name": "新 PWA",
-  "description": "全新的 PWA 起始页",
+  "name": "New PWA",
+  "short_name": "New PWA",
+  "description": "A fresh PWA starter",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
