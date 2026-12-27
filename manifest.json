@@ -1,14 +1,26 @@
 {
   "id": "./",
-  "name": "小票扫描",
-  "short_name": "小票扫描",
-  "description": "拍摄、校正并在本机识别小票。",
+  "name": "Receipt Scanner",
+  "short_name": "Receipt Scanner",
+  "description": "Capture, correct, and recognize receipts on your device.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "background_color": "#f5f7fb",
   "theme_color": "#f5f7fb",
   "icons": [
+    {
+      "src": "./icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
     {
       "src": "./icon.svg",
       "sizes": "any",

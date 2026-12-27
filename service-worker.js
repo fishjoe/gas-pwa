@@ -1,5 +1,13 @@
-const CACHE_NAME = "gas-pwa-shell-v4";
-const APP_ASSETS = ["./", "./index.html", "./scanner.js", "./manifest.json", "./icon.svg"];
+const CACHE_NAME = "gas-pwa-shell-v5";
+const APP_ASSETS = [
+  "./",
+  "./index.html",
+  "./scanner.js",
+  "./manifest.json",
+  "./icon.svg",
+  "./icon-192.png",
+  "./icon-512.png"
+];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(

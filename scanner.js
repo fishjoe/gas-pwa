@@ -14,7 +14,7 @@ let lastConfidence = NaN;
 
 const canvasContext = sourceCanvas.getContext("2d", { willReadFrequently: true });
 const correctedContext = correctedCanvas.getContext("2d");
-const cornerNames = ["左上", "右上", "右下", "左下"];
+const cornerNames = ["Top left", "Top right", "Bottom right", "Bottom left"];
 
 function setStatus(message, isError = false) {
   statusMessage.textContent = message;
@@ -182,7 +182,7 @@ function initializeCropOverlay() {
     handle.setAttribute("r", radius);
     handle.setAttribute("tabindex", "0");
     handle.setAttribute("role", "button");
-    handle.setAttribute("aria-label", `${cornerNames[index]}裁切点，可用方向键调整`);
+    handle.setAttribute("aria-label", `${cornerNames[index]} crop corner; use arrow keys to adjust`);
     handle.dataset.index = index;
     cropOverlay.append(handle);
   }
@@ -190,10 +190,10 @@ function initializeCropOverlay() {
   const detected = findReceiptBounds();
   if (detected) {
     setCorners(detected);
-    setStatus("已自动定位疑似小票区域，请检查并拖动四角校正。");
+    setStatus("Receipt area detected. Check and drag the corners to adjust.");
   } else {
     resetCorners();
-    setStatus("未找到明确的小票边缘，请手动拖动四角对齐。");
+    setStatus("No clear receipt edge found. Drag the corners to align it manually.");
   }
 }
 
@@ -208,18 +208,18 @@ function resetCorners() {
       { x: insetX, y: sourceCanvas.height - insetY }
     ]
   );
-  setStatus("拖动四角，对齐小票边缘后进行透视矫正。");
+  setStatus("Drag the corners to align the receipt before correction.");
 }
 
 function autoLocateReceipt() {
   const detected = findReceiptBounds();
   if (!detected) {
     resetCorners();
-    setStatus("未能自动定位。已恢复默认裁切框，请手动拖动四角。", true);
+    setStatus("Auto locate failed. The default crop frame was restored; drag the corners manually.", true);
     return;
   }
   setCorners(detected);
-  setStatus("已自动定位疑似小票区域，请检查并拖动四角校正。");
+  setStatus("Receipt area detected. Check and drag the corners to adjust.");
 }
 
 function rotatePhoto() {
@@ -307,7 +307,7 @@ function loadPhoto(file) {
     return;
   }
   if (!file.type.startsWith("image/")) {
-    setStatus("请选择一张图片或使用相机拍摄。", true);
+    setStatus("Choose a photo or use the camera.", true);
     return;
   }
 
@@ -338,7 +338,7 @@ function loadPhoto(file) {
     if (currentObjectUrl === objectUrl) {
       currentObjectUrl = null;
     }
-    setStatus("无法读取这张照片，请重新选择。", true);
+    setStatus("Could not read this photo. Please choose another.", true);
   };
   image.src = currentObjectUrl;
 }
@@ -361,7 +361,7 @@ function solveHomography(destinationPoints, sourcePoints) {
     [matrix[column], matrix[pivot]] = [matrix[pivot], matrix[column]];
     const divisor = matrix[column][column];
     if (Math.abs(divisor) < 1e-10) {
-      throw new Error("无法校正当前裁切区域，请重新调整四角。");
+      throw new Error("Could not correct the current crop area. Adjust the corners.");
     }
     for (let cell = column; cell <= 8; cell += 1) {
       matrix[column][cell] /= divisor;
@@ -384,7 +384,7 @@ function rectifyReceipt() {
   const outputWidth = Math.round(Math.max(distance(topLeft, topRight), distance(bottomLeft, bottomRight)));
   const outputHeight = Math.round(Math.max(distance(topLeft, bottomLeft), distance(topRight, bottomRight)));
   if (outputWidth < 40 || outputHeight < 40) {
-    throw new Error("裁切区域太小，请调整四个角点。");
+    throw new Error("The crop area is too small. Adjust the four corners.");
   }
   correctedCanvas.width = outputWidth;
   correctedCanvas.height = outputHeight;
@@ -440,33 +440,40 @@ function rectifyReceipt() {
 
 function parseReceipt(text) {
   const lines = text.split(/\r?\n/).map((line) => line.trim()).filter(Boolean);
-  const merchant = lines.find((line) => !/^(?:\d{4}[-/.年]|\d{1,2}:\d{2})/.test(line)) || "";
-  const dateMatch = text.match(/(20\d{2})\s*[./年-]\s*(\d{1,2})\s*[./月-]\s*(\d{1,2})\s*日?/);
+  const merchant = lines.find((line) => !/^(\d{4}[-/.]|\d{1,2}[:/-]\d{1,2})/.test(line)) || "";
+  let date = "";
+  const yearFirst = text.match(/\b(20\d{2})[./-](\d{1,2})[./-](\d{1,2})\b/);
+  const monthFirst = text.match(/\b(\d{1,2})[./-](\d{1,2})[./-](20\d{2})\b/);
+  if (yearFirst) {
+    date = `${yearFirst[1]}-${yearFirst[2].padStart(2, "0")}-${yearFirst[3].padStart(2, "0")}`;
+  } else if (monthFirst) {
+    date = `${monthFirst[3]}-${monthFirst[1].padStart(2, "0")}-${monthFirst[2].padStart(2, "0")}`;
+  }
   let total = "";
   for (const line of lines) {
-    if (!/(总计|合计|应付|实付|实收|支付|amount\s*due|grand\s*total|total)/i.test(line)) {
+    if (!/(amount\s*due|grand\s*total|balance\s*due|total)/i.test(line)) {
       continue;
     }
-    const matches = [...line.matchAll(/[¥￥]?\s*(\d[\d,，]*(?:\.\d{1,2})?)/g)];
+    const matches = [...line.matchAll(/\$?\s*(\d[\d,]*(?:\.\d{1,2})?)/g)];
     if (matches.length > 0) {
-      total = matches[matches.length - 1][1].replace(/[，,]/g, "");
+      total = matches[matches.length - 1][1].replace(/,/g, "");
       break;
     }
   }
   return {
     merchant,
-    date: dateMatch ? `${dateMatch[1]}-${dateMatch[2].padStart(2, "0")}-${dateMatch[3].padStart(2, "0")}` : "",
+    date,
     total
   };
 }
 
 function showReceiptFields(text, confidence) {
   const fields = parseReceipt(text);
-  document.querySelector("#merchant-value").textContent = fields.merchant || "未识别";
-  document.querySelector("#date-value").textContent = fields.date || "未识别";
-  document.querySelector("#total-value").textContent = fields.total ? `￥${fields.total}` : "未识别";
+  document.querySelector("#merchant-value").textContent = fields.merchant || "Not found";
+  document.querySelector("#date-value").textContent = fields.date || "Not found";
+  document.querySelector("#total-value").textContent = fields.total ? `$${fields.total}` : "Not found";
   document.querySelector("#confidence-value").textContent =
-    Number.isFinite(confidence) ? `${Math.round(confidence)}%` : "—";
+    Number.isFinite(confidence) ? `${Math.round(confidence)}%` : "-";
 }
 
 async function recognizeReceipt() {
@@ -484,22 +491,22 @@ async function recognizeReceipt() {
   showReceiptFields("", NaN);
 
   if (!window.Tesseract) {
-    setStatus("OCR 引擎加载失败。请检查网络连接后刷新页面重试。", true);
+    setStatus("The OCR engine failed to load. Check your connection and refresh.", true);
     setBusy(false);
     return;
   }
 
   let worker;
   try {
-    setStatus("正在启动本地 OCR 并下载中文识别模型，请稍候……");
-    worker = await window.Tesseract.createWorker("chi_sim+eng", 1, {
+    setStatus("Starting local OCR and downloading the English recognition model...");
+    worker = await window.Tesseract.createWorker("eng", 1, {
       langPath: "https://tessdata.projectnaptha.com/4.0.0",
       gzip: true,
       logger: (progress) => {
         if (progress.status === "recognizing text") {
-          setStatus(`正在本机识别小票：${Math.round(progress.progress * 100)}%`);
+          setStatus(`Recognizing receipt text locally: ${Math.round(progress.progress * 100)}%`);
         } else if (progress.status) {
-          setStatus(`正在准备 OCR：${progress.status}`);
+          setStatus(`Preparing OCR: ${progress.status}`);
         }
       }
     });
@@ -507,10 +514,10 @@ async function recognizeReceipt() {
     document.querySelector("#ocr-text").value = data.text.trim();
     lastConfidence = data.confidence;
     showReceiptFields(data.text, data.confidence);
-    setStatus(data.text.trim() ? "识别完成。请检查并修正识别文字。" : "未识别到文字，请调整裁切区域或重新拍摄。");
+    setStatus(data.text.trim() ? "Recognition complete. Review and correct the text." : "No text found. Adjust the crop area or retake the photo.");
   } catch (error) {
     console.error("Local receipt OCR failed:", error);
-    setStatus("识别失败。请确认网络正常、照片清晰后重试。", true);
+    setStatus("Recognition failed. Check the network and photo quality, then retry.", true);
   } finally {
     if (worker) {
       await worker.terminate();
@@ -540,9 +547,9 @@ document.querySelector("#new-scan-button").addEventListener("click", () => {
 document.querySelector("#copy-button").addEventListener("click", async () => {
   try {
     await navigator.clipboard.writeText(document.querySelector("#ocr-text").value);
-    setStatus("识别文字已复制。");
+    setStatus("Recognized text copied.");
   } catch (error) {
-    setStatus("无法访问剪贴板，请长按文字手动复制。", true);
+    setStatus("Clipboard access failed. Long-press the text to copy it manually.", true);
   }
 });
 document.querySelector("#ocr-text").addEventListener("input", (event) => {

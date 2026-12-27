@@ -1,13 +1,17 @@
 <!doctype html>
-<html lang="zh-CN">
+<html lang="en">
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="#f5f7fb">
-    <meta name="description" content="拍摄、校正并在本机识别小票。">
-    <title>小票扫描</title>
+    <meta name="description" content="Capture, correct, and recognize receipts on your device.">
+    <title>Receipt Scanner</title>
     <link rel="manifest" href="./manifest.json">
     <link rel="icon" href="./icon.svg" type="image/svg+xml">
+    <link rel="apple-touch-icon" href="./icon-192.png">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <meta name="apple-mobile-web-app-title" content="Receipt Scanner">
     <style>
       :root {
         color-scheme: light;
@@ -322,61 +326,61 @@
         </svg>
       </div>
       <p class="eyebrow">ON-DEVICE RECEIPT SCANNER</p>
-      <h1>扫描小票</h1>
-      <p>拍下小票，校正边角并识别文字。</p>
-      <input class="visually-hidden" id="photo-input" type="file" accept="image/*" capture="environment" aria-label="拍摄或选择小票">
+      <h1>Scan Receipt</h1>
+      <p>Take a photo, align the corners, and recognize the text.</p>
+      <input class="visually-hidden" id="photo-input" type="file" accept="image/*" capture="environment" aria-label="Take or select a receipt photo">
       <button class="camera-button" id="camera-button" type="button" aria-controls="scan-controls">
         <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
           <path d="M4 8.5A1.5 1.5 0 0 1 5.5 7h2l1.2-1.6h6.6L16.5 7h2A1.5 1.5 0 0 1 20 8.5v9a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 17.5v-9Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>
           <circle cx="12" cy="12.5" r="3.3" stroke="currentColor" stroke-width="1.7"/>
         </svg>
-        <span>拍摄小票</span>
+        <span>Capture Receipt</span>
       </button>
-      <section class="scan-controls" id="scan-controls" aria-label="校正小票">
+      <section class="scan-controls" id="scan-controls" aria-label="Correct receipt">
         <div class="editor" id="editor">
           <canvas id="source-canvas"></canvas>
-          <svg id="crop-overlay" role="group" aria-label="小票裁切边角"></svg>
+          <svg id="crop-overlay" role="group" aria-label="Receipt crop corners"></svg>
         </div>
-        <p class="hint">拖动四角，对齐小票边缘后进行透视矫正。</p>
+        <p class="hint">Drag the four corners to align the receipt before perspective correction.</p>
         <div class="actions">
-          <button class="action-button" id="retake-button" type="button">重新拍摄</button>
-          <button class="action-button" id="auto-locate-button" type="button">自动定位</button>
-          <button class="action-button" id="reset-corners-button" type="button">重置边角</button>
-          <button class="action-button" id="rotate-button" type="button">旋转 90°</button>
-          <button class="action-button primary" id="recognize-button" type="button">矫正并识别</button>
+          <button class="action-button" id="retake-button" type="button">Retake</button>
+          <button class="action-button" id="auto-locate-button" type="button">Auto Locate</button>
+          <button class="action-button" id="reset-corners-button" type="button">Reset Corners</button>
+          <button class="action-button" id="rotate-button" type="button">Rotate 90 deg</button>
+          <button class="action-button primary" id="recognize-button" type="button">Correct and Recognize</button>
         </div>
       </section>
-      <section class="results" id="results" aria-label="识别结果">
+      <section class="results" id="results" aria-label="Recognition results">
         <div class="corrected-preview">
           <canvas id="corrected-canvas"></canvas>
         </div>
         <div class="fields">
           <div class="field">
-            <span class="field-label">商家</span>
-            <span class="field-value" id="merchant-value">未识别</span>
+            <span class="field-label">Merchant</span>
+            <span class="field-value" id="merchant-value">Not found</span>
           </div>
           <div class="field">
-            <span class="field-label">日期</span>
-            <span class="field-value" id="date-value">未识别</span>
+            <span class="field-label">Date</span>
+            <span class="field-value" id="date-value">Not found</span>
           </div>
           <div class="field">
-            <span class="field-label">合计金额</span>
-            <span class="field-value" id="total-value">未识别</span>
+            <span class="field-label">Total</span>
+            <span class="field-value" id="total-value">Not found</span>
           </div>
           <div class="field">
-            <span class="field-label">识别置信度</span>
-            <span class="field-value" id="confidence-value">—</span>
+            <span class="field-label">Confidence</span>
+            <span class="field-value" id="confidence-value">-</span>
           </div>
         </div>
-        <label class="result-label" for="ocr-text">识别文字（可编辑）</label>
-        <textarea class="ocr-text" id="ocr-text" spellcheck="false" placeholder="识别到的文字会显示在这里"></textarea>
+        <label class="result-label" for="ocr-text">Recognized text (editable)</label>
+        <textarea class="ocr-text" id="ocr-text" spellcheck="false" placeholder="Recognized text will appear here"></textarea>
         <div class="actions">
-          <button class="action-button primary" id="copy-button" type="button">复制识别文字</button>
-          <button class="action-button" id="new-scan-button" type="button">扫描下一张</button>
+          <button class="action-button primary" id="copy-button" type="button">Copy Text</button>
+          <button class="action-button" id="new-scan-button" type="button">Scan Another</button>
         </div>
       </section>
       <p class="status" id="status" role="status" aria-live="polite"></p>
-      <p class="privacy-note">照片不会上传。OCR 引擎与中文模型需联网加载。</p>
+      <p class="privacy-note">Photos are not uploaded. The OCR engine and English model require a network connection to load.</p>
     </main>
     <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js" defer></script>
     <script src="./scanner.js" defer></script>
